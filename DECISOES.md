@@ -1116,3 +1116,26 @@ Três relatos do Matheus (Chomps), 16 a 25/11.
   enquanto o arquivo (mtime + tamanho) não muda; 100 contas passam de ~1 s
   para 2 ms; (2) depois de decidir, só os atrasados são relidos, uma vez para
   vários cliques seguidos; Contas e Histórico se releem ao abrir a aba.
+
+## 02/12/2026 — nome incompleto e upsell (Esparta, call de 01/12)
+
+- **Nome incompleto.** O casamento exigia o nome idêntico. "Fulano
+  Sobrenome-do-meio Sobrenome" na planilha e "Fulano Sobrenome" na Shopee
+  viravam "não achado na conta". Agora `nomeCompativel` (src/match.mjs) devolve
+  "igual" (mesmas palavras, fora "de/da/do/e") ou "parcial" (mesmo primeiro
+  nome, mesmo último sobrenome, palavras do mais curto contidas no mais longo,
+  na ordem, com pelo menos 2 palavras). O parcial só casa sozinho se for UMA
+  pessoa na conta e o valor conferir (até R$ 0,05), ou se as partes somarem o
+  valor. Sem valor que confirme, vira o motivo novo "nome parecido", com o
+  nome da Shopee e o rastreio para escolher. Duas pessoas parecidas na conta:
+  continua "não achado". Recusada a regra "bateu dois nomes, envia", porque
+  "Maria Silva" casaria com gente demais.
+- **A escrita** também aceita o nome compatível entre Shopee e Shopify (antes:
+  idêntico). Outro nome continua barrado como "nome não confere".
+- **Upsell.** Dois ou mais pedidos do mesmo cliente na conta e UMA compra só
+  na Shopee: se a soma dos pedidos bate com a compra, todos levam o mesmo
+  rastreio (`mesmoRastreio`). Com mais de uma compra não se aplica, porque não
+  dá para saber qual foi junta.
+- O agrupamento por cliente usa o nome como a Shopee o conhece, para juntar
+  os pedidos escritos de dois jeitos na planilha.
+- Teste: `scripts/testar-nome-parcial.mjs` (nomes inventados).

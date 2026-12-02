@@ -7,7 +7,7 @@
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { extrairPedido } from "./shopee.mjs";
-import { normNome } from "./match.mjs";
+import { normNome, nomeCompativel } from "./match.mjs";
 import { DIR_COLETAS } from "./caminhos.mjs";
 
 /** Lê captura/coletas/*.json e devolve Map<conta, pedidos extraídos>. */
@@ -50,10 +50,35 @@ export function colecaoRespondeu(d) {
  *   estado: ok | ok-valor | ambiguo | sem-codigo | nao-achado
  */
 export function conciliarPedido(pedido, colhidos) {
-  const iguais = colhidos.filter((c) => normNome(c.nome) === normNome(pedido.nome));
+  let iguais = colhidos.filter((c) => nomeCompativel(c.nome, pedido.nome) === "igual");
 
-  if (iguais.length === 0)
-    return { estado: "nao-achado", achado: null, codigo: "", candidatos: 0 };
+  // Nome incompleto de um dos lados: "Dorival Fernandes Gonçalves" na
+  // planilha, "Dorival Gonçalves" na Shopee (Esparta, 01/12/2026). Antes era
+  // "não achado na conta". Só vale se os parecidos forem UMA pessoa só na
+  // conta, e um candidato sozinho só passa se o valor confirmar — senão a
+  // pessoa decide, vendo o nome dos dois lados.
+  if (iguais.length === 0) {
+    const parecidos = colhidos.filter((c) => nomeCompativel(c.nome, pedido.nome) === "parcial");
+    const pessoas = new Set(parecidos.map((c) => normNome(c.nome)));
+    if (pessoas.size !== 1)
+      return { estado: "nao-achado", achado: null, codigo: "", candidatos: 0 };
+    iguais = parecidos;
+    const nomeShopee = parecidos[0].nome;
+    const confere = (c) => pedido.valor != null && Math.abs(Number(c.valor) - Number(pedido.valor)) <= TOLERANCIA_SOMA;
+    const porValor = iguais.filter(confere);
+    if (porValor.length === 1 && porValor[0].codigos.length)
+      return { estado: "ok-valor", achado: porValor[0], codigo: porValor[0].codigos.join(" · "),
+               candidatos: iguais.length, nomeParcial: true, nomeShopee };
+    if (porValor.length === 1)
+      return { estado: "sem-codigo", achado: porValor[0], codigo: "", candidatos: iguais.length,
+               nomeParcial: true, nomeShopee };
+    const partes = pedidoDividido(pedido, iguais);
+    if (partes)
+      return { estado: "ok-partes", achado: partes[0], partes, codigo: partes.flatMap((p) => p.codigos).join(" · "),
+               candidatos: iguais.length, nomeParcial: true, nomeShopee };
+    return { estado: "parecido", achado: null, codigo: "", candidatos: iguais.length, iguais,
+             nomeParcial: true, nomeShopee };
+  }
 
   if (iguais.length === 1) {
     const achado = iguais[0];
@@ -210,16 +235,21 @@ export function pareamentoClaro(pedidos, compras) {
   return melhor;
 }
 
+// O cliente como a SHOPEE o conhece: com nome incompleto num dos lados, a
+// planilha pode trazer o mesmo cliente escrito de dois jeitos.
+const clienteDa = (l) => normNome(l.nomeShopee ?? l.achado?.nome ?? l.p.nome);
+const EM_DUVIDA = new Set(["ambiguo", "parecido"]);
+
 function parearPorCliente(linhas, coletas) {
   const grupos = new Map();
   for (const l of linhas) {
-    if (!(l.estado === "ambiguo" || RESOLVIDO.has(l.estado))) continue;
-    const chave = `${l.conta}|${normNome(l.p.nome)}`;
+    if (!(EM_DUVIDA.has(l.estado) || RESOLVIDO.has(l.estado))) continue;
+    const chave = `${l.conta}|${clienteDa(l)}`;
     if (!grupos.has(chave)) grupos.set(chave, []);
     grupos.get(chave).push(l);
   }
   for (const doGrupo of grupos.values()) {
-    const temDuvida = doGrupo.some((l) => l.estado === "ambiguo");
+    const temDuvida = doGrupo.some((l) => EM_DUVIDA.has(l.estado));
     // o mesmo rastreio em dois pedidos diferentes também precisa ser refeito
     const donoDe = new Map(); let conflito = false;
     for (const l of doGrupo) for (const c of String(l.codigo || "").split(" · ").filter(Boolean)) {
@@ -228,8 +258,9 @@ function parearPorCliente(linhas, coletas) {
     }
     if (!temDuvida && !conflito) continue;
 
-    const { conta, p } = doGrupo[0];
-    const compras = (coletas.get(conta) ?? []).filter((c) => normNome(c.nome) === normNome(p.nome));
+    const { conta } = doGrupo[0];
+    const cliente = clienteDa(doGrupo[0]);
+    const compras = (coletas.get(conta) ?? []).filter((c) => normNome(c.nome) === cliente);
     if (!compras.length || !compras.every((c) => c.codigos?.length)) { if (conflito) emDuvida(doGrupo, compras); else tirarUsados(doGrupo); continue; }
     // pedido em várias linhas (2 produtos) é um pedido só
     const porNumero = new Map();
@@ -239,6 +270,26 @@ function parearPorCliente(linhas, coletas) {
       porNumero.get(num).linhas.push(l);
     }
     const pedidos = [...porNumero.values()];
+
+    // Upsell: o cliente fechou o pedido e logo depois comprou mais — DOIS
+    // pedidos na Shopify, e uma compra só na Shopee, que foi junta num
+    // pacote (Dorival, #173838 e #173839, Esparta 01/12/2026). Os dois
+    // levam o mesmo rastreio, quando a soma dos pedidos bate com a compra.
+    // Só com UMA compra: com mais de uma, não dá para saber qual foi junta.
+    if (compras.length === 1 && pedidos.length >= 2) {
+      const [compra] = compras;
+      const soma = pedidos.reduce((t, x) => t + (x.valor == null ? NaN : Number(x.valor)), 0);
+      if (Number.isFinite(soma) && Math.abs(soma - Number(compra.valor)) <= TOLERANCIA_SOMA) {
+        for (const l of doGrupo) {
+          l.estado = "ok-total"; l.achado = compra; l.partes = undefined;
+          l.codigo = compra.codigos.join(" · "); l.candidatos = 1;
+          l.mesmoRastreio = pedidos.map((x) => x.numero);
+          delete l.gemeos; delete l.motivo;
+        }
+        continue;
+      }
+    }
+
     if (compras.length > pedidos.length) {
       const ceps = new Set(compras.map((c) => String(c.cep ?? "").replace(/\D/g, "")));
       if (ceps.size !== 1 || [...ceps][0] === "") { if (conflito) emDuvida(doGrupo, compras); else tirarUsados(doGrupo); continue; }
@@ -277,8 +328,9 @@ function tirarUsados(doGrupo) {
 // Conflito sem pareamento claro: vira dúvida, com os candidatos para escolher.
 function emDuvida(doGrupo, compras) {
   for (const l of doGrupo) {
-    l.estado = "ambiguo"; l.achado = null; l.codigo = "";
-    l.motivo = motivoDe("ambiguo", { candidatos: compras.map((c) => ({
+    const parecido = l.nomeParcial && l.estado !== "ambiguo";
+    l.estado = parecido ? "parecido" : "ambiguo"; l.achado = null; l.codigo = "";
+    l.motivo = motivoDe(parecido ? "nome-parecido" : "ambiguo", { candidatos: compras.map((c) => ({
       codigos: c.codigos ?? [], valor: c.valor ?? null, cep: c.cep ?? null, orderId: c.orderId ?? null })) });
   }
 }
@@ -295,7 +347,7 @@ function emDuvida(doGrupo, compras) {
 // (nome que não confere, pedido que não existe na loja, recusa ao escrever)
 // continua: a conciliação não enxerga a Shopify e não pode dar isso por
 // resolvido.
-const MOTIVOS_DA_CONCILIACAO = new Set(["ambiguo", "nao-achado-na-conta", "sem-rastreio-ainda", "conta-nao-lida"]);
+const MOTIVOS_DA_CONCILIACAO = new Set(["ambiguo", "nome-parecido", "nao-achado-na-conta", "sem-rastreio-ainda", "conta-nao-lida"]);
 
 export function separarJaResolvidos(pendentes, linhas) {
   const agora = new Map();
@@ -365,6 +417,12 @@ export const MOTIVOS = {
     grupo: "precisa",
     texto: "Mais de um pedido do mesmo cliente na conta, e o valor não desempatou.",
     acao: "Escolha qual é o pedido certo.",
+  },
+  "nome-parecido": {
+    rotulo: "nome parecido",
+    grupo: "precisa",
+    texto: "Na conta há uma compra para um nome parecido, mas não igual, e o valor não confirma que é o mesmo pedido.",
+    acao: "Se for o mesmo cliente, escolha o rastreio. Se não for, a compra foi feita em outra conta.",
   },
   "nome-nao-confere": {
     rotulo: "nome não confere",
@@ -459,6 +517,7 @@ const MOTIVO_DO_ESTADO = {
   "sem-codigo": "sem-rastreio-ainda",
   "nao-achado": "nao-achado-na-conta",
   ambiguo: "ambiguo",
+  parecido: "nome-parecido",
 };
 
 /**
@@ -513,7 +572,12 @@ export function conciliar(contas, coletas) {
         const extra = {};
         if (onde.length) extra.sugestoes = onde;
         // Os dois candidatos do empate, para a tela poder mostrá-los.
-        if (r.estado === "ambiguo" && r.iguais?.length)
+        if (r.estado === "parecido") {
+          extra.nomeShopee = r.nomeShopee;
+          extra.texto = `Na conta há uma compra para "${r.nomeShopee}", parecido com o nome da planilha, ` +
+            "mas o valor não confirma que é o mesmo pedido.";
+        }
+        if ((r.estado === "ambiguo" || r.estado === "parecido") && r.iguais?.length)
           extra.candidatos = r.iguais.map((c) => ({
             codigos: c.codigos ?? [], valor: c.valor ?? null,
             cep: c.cep ?? null, orderId: c.orderId ?? null }));
@@ -529,7 +593,7 @@ export function conciliar(contas, coletas) {
                    precisaDeVoce: 0, seResolveSozinho: 0 };
   for (const l of linhas) {
     if (resolvido(l.estado)) resumo.casados++;
-    else if (l.estado === "ambiguo") resumo.ambiguos++;
+    else if (EM_DUVIDA.has(l.estado)) resumo.ambiguos++;
     else if (l.estado === "sem-codigo") resumo.semCodigo++;
     else resumo.naoAchados++;
     // o número que vai para a tela é este: o outro grupo não pede nada

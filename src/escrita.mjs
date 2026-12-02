@@ -14,7 +14,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname } from "node:path";
 import { conciliar, resolvido, motivoDe } from "./conciliar.mjs";
 import { parseTracking } from "./tracking.mjs";
-import { normNome } from "./match.mjs";
+import { normNome, nomeCompativel } from "./match.mjs";
 import { pedidosPorNumero, normalizarNumero, montarEntrada, transportadoraDe, enviar } from "./shopify.mjs";
 import { emEstado } from "./caminhos.mjs";
 
@@ -130,8 +130,10 @@ export async function escreverRastreios(contas, coletas, {
 
     // a conferência que importa: o destinatário é o mesmo nos dois lados?
     // (em TODAS as linhas: cada conta comprou para alguém)
+    // Nome incompleto de um lado ("Dorival Gonçalves" / "Dorival Fernandes
+    // Gonçalves") é a mesma pessoa: ver nomeCompativel. Outro nome, não.
     const naLoja = normNome(alvo.nome);
-    const divergentes = ls.filter((x) => naLoja && normNome(x.achado?.nome ?? x.p.nome) !== naLoja);
+    const divergentes = ls.filter((x) => naLoja && !nomeCompativel(x.achado?.nome ?? x.p.nome, alvo.nome));
     if (divergentes.length) {
       for (const x of ls)
         if (divergentes.includes(x)) anotar(x, "nome-nao-confere", { shopee: x.achado?.nome ?? x.p.nome, shopify: alvo.nome });

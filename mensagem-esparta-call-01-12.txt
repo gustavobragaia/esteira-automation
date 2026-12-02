@@ -1,0 +1,17 @@
+Pessoal, boa tarde. Analisei os pontos da call de ontem e já tenho um retorno.
+
+*1. "Não achado na conta" por nome diferente:* encontrei a causa. Hoje o Esteira só casa o pedido quando o nome está exatamente igual na planilha e na Shopee. Quando falta um sobrenome, como no caso do Dorival Fernandes Gonçalves (que na Shopee está como Dorival Gonçalves), ele não reconhece e manda para a conferência. Vou ajustar para aceitar o nome incompleto, desde que o primeiro nome e o último sobrenome batam, que seja o único cliente com esse nome na conta e que o valor confira. Se houver dúvida entre dois clientes, ele continua perguntando, para não arriscar colocar o rastreio no pedido de outra pessoa.
+
+*2. Upsell (dois pedidos na Shopify e uma compra só na Shopee):* hoje o Esteira não entende esse caso. Vou ajustar para que, quando os dois pedidos forem do mesmo cliente, no mesmo endereço, e a soma bater com o valor da compra, o mesmo rastreio seja escrito nos dois.
+
+Esses dois ajustes entram como correção, sem custo.
+
+*3. Pedido com vários produtos (#172855):* para confirmar o que aconteceu, preciso de dois arquivos:
+- a planilha que vocês rodaram com o que faltou conferir em novembro;
+- o diagnóstico do Esteira (em Ajustes, botão de gerar diagnóstico).
+
+Com eles também consigo medir quantos dos pedidos que estão na conferência hoje esses ajustes resolvem, antes de liberar a versão nova.
+
+*4. Alerta de pedido cancelado pela Shopee:* dá para fazer. O Esteira passaria a olhar a aba de cancelados de cada conta e avisar na conferência quando um pedido da planilha foi cancelado automaticamente pela Shopee, ignorando os que foram cancelados por vocês. Como é uma funcionalidade nova, envio o orçamento separado.
+
+Assim que receber os arquivos, sigo com os ajustes e aviso aqui.

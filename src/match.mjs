@@ -17,6 +17,37 @@ export function normNome(s) {
     .trim();
 }
 
+// Palavras de ligação não contam: "José Vandeira e Silva" é "José Vandeira Silva".
+const LIGACAO = new Set(["de", "da", "do", "das", "dos", "e", "d"]);
+export const palavrasDoNome = (s) => normNome(s).split(" ").filter((w) => w && !LIGACAO.has(w));
+
+/**
+ * Os dois nomes podem ser a mesma pessoa?
+ *
+ *   "igual"   — as mesmas palavras (fora "de", "da", "e"…).
+ *   "parcial" — um é o outro sem algum nome do meio: o primeiro nome e o
+ *               último sobrenome iguais, e todas as palavras do mais curto
+ *               aparecem no mais longo, na mesma ordem. "Dorival Gonçalves"
+ *               e "Dorival Fernandes Gonçalves" (Esparta, 01/12/2026).
+ *   null      — outra pessoa.
+ *
+ * NÃO é "bateu dois nomes": "Maria Silva" e "Maria Souza Lima" não casam, e
+ * um nome de uma palavra só não casa parcialmente com nada. Quem chama ainda
+ * exige mais (um cliente só na conta, valor que confere): parcial é indício,
+ * não prova.
+ */
+export function nomeCompativel(a, b) {
+  const x = palavrasDoNome(a), y = palavrasDoNome(b);
+  if (!x.length || !y.length) return null;
+  if (x.join(" ") === y.join(" ")) return "igual";
+  const [curto, longo] = x.length <= y.length ? [x, y] : [y, x];
+  if (curto.length < 2 || curto.length === longo.length) return null;
+  if (curto[0] !== longo[0] || curto.at(-1) !== longo.at(-1)) return null;
+  let i = 0;
+  for (const w of longo) if (w === curto[i]) i++;
+  return i === curto.length ? "parcial" : null;
+}
+
 export function normProduto(s) {
   if (!s) return "";
   return normNome(s).replace(/\b(cor|tam|tamanho)\b.*$/, "").trim();
