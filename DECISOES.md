@@ -1117,7 +1117,7 @@ Três relatos do Matheus (Chomps), 16 a 25/11.
   para 2 ms; (2) depois de decidir, só os atrasados são relidos, uma vez para
   vários cliques seguidos; Contas e Histórico se releem ao abrir a aba.
 
-## 02/12/2026 — nome incompleto e upsell (Esparta, call de 01/12)
+## 02/12/2026 — nome incompleto e upsell (Esparta, call de 01/12) · v0.1.23
 
 - **Nome incompleto.** O casamento exigia o nome idêntico. "Fulano
   Sobrenome-do-meio Sobrenome" na planilha e "Fulano Sobrenome" na Shopee
