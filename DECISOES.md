@@ -1139,3 +1139,14 @@ Três relatos do Matheus (Chomps), 16 a 25/11.
 - O agrupamento por cliente usa o nome como a Shopee o conhece, para juntar
   os pedidos escritos de dois jeitos na planilha.
 - Teste: `scripts/testar-nome-parcial.mjs` (nomes inventados).
+- **Pedido em várias linhas soma os valores diferentes** (`valorDoPedido`).
+  A planilha repete o valor do produto em cada unidade: #172855 veio
+  331,86 ×3 + 140,25, e o pedido é 472,11 (quatro compras na Shopee). Antes
+  valia só a 1ª linha e a soma nunca fechava. Valor repetido conta uma vez.
+- **Medido com os dados reais da Esparta** (planilha de 02/12 + coletas de
+  1.179 contas, 412 linhas): pedidos pendentes 164 → 99. 36 por nome
+  incompleto, 19 por upsell, 8 por partes e 4 pedidos de várias linhas.
+  Nenhum rastreio já casado mudou de pedido. Dois pedidos que casavam pelo
+  nome exato (#179116, #179126) voltaram para a conferência: o mesmo cliente
+  tem um 2º pedido de mesmo valor com o nome escrito de outro jeito, e só
+  uma compra na Shopee. Qual dos dois foi comprado é decisão da pessoa.

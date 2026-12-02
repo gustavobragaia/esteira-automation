@@ -95,6 +95,25 @@ sec("7. upsell em que a soma NÃO bate → nada é escrito sozinho");
     `os dois ficam para a pessoa (${l.map((x) => x.estado).join(", ")})`);
 }
 
+sec("7b. pedido em várias linhas: valor repetido é o mesmo produto, valores diferentes somam (#172855)");
+{
+  const cep = "02000000";
+  const l = rodar(207, [linha(9050, "Celso Bezerra", 100), linha(9050, "Celso Bezerra", 100), linha(9050, "Celso Bezerra", 100), linha(9050, "Celso Bezerra", 40)],
+    [compra("Celso Bezerra", 40, "BR2600000000201", cep), compra("Celso Bezerra", 30, "BR2600000000202", cep),
+     compra("Celso Bezerra", 50, "BR2600000000203", cep), compra("Celso Bezerra", 20, "BR2600000000204", cep)]);
+  tudo &= ok(l.every((x) => x.codigo.split(" · ").length === 4 && !x.motivo),
+    `as 4 linhas levam os 4 rastreios (${l.map((x) => x.estado).join(", ")})`);
+  const { valorDoPedido } = await import("../src/conciliar.mjs");
+  tudo &= ok(valorDoPedido([{ valor: 331.86 }, { valor: 331.86 }, { valor: 331.86 }, { valor: 140.25 }]) === 472.11, "331,86 ×3 + 140,25 = 472,11");
+  tudo &= ok(valorDoPedido([{ valor: 97.09 }, { valor: 97.09 }]) === 97.09, "97,09 ×2 = 97,09");
+
+  const l2 = rodar(207, [linha(9051, "Celso Bezerra", 100), linha(9051, "Celso Bezerra", 40)],
+    [compra("Celso Bezerra", 40, "BR2600000000205", cep), compra("Celso Bezerra", 30, "BR2600000000206", cep),
+     compra("Celso Bezerra", 55, "BR2600000000207", cep)]);
+  tudo &= ok(l2.every((x) => x.estado !== "ok-partes" || x.codigo.split(" · ").length < 3) && l2.some((x) => x.motivo),
+    `a soma não fecha → não escreve tudo junto (${l2.map((x) => x.estado).join(", ")})`);
+}
+
 sec("8. a escrita aceita o nome incompleto na Shopify, e barra outro nome");
 {
   let mutacoes = 0, nomeNaLoja = "Otavio Bezerra";

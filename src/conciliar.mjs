@@ -235,6 +235,20 @@ export function pareamentoClaro(pedidos, compras) {
   return melhor;
 }
 
+// O valor de um pedido em várias linhas. A planilha repete o valor do
+// PRODUTO em cada unidade: #172855 (Esparta) veio 331,86 · 331,86 · 331,86 ·
+// 140,25, e o pedido é 472,11 — três compras na Shopee somando 331,86 e uma
+// de 140,25. Valor repetido é o mesmo produto; valores diferentes somam.
+// Antes valia só a primeira linha (331,86), e a soma nunca fechava.
+// Dois produtos de valor idêntico contam uma vez só: a soma não fecha e o
+// pedido vai para a pessoa — nunca para o rastreio errado.
+export function valorDoPedido(linhas) {
+  const valores = linhas.map((p) => p.valor);
+  if (valores.some((v) => v == null)) return null;
+  const distintos = [...new Set(valores.map((v) => Math.round(Number(v) * 100)))];
+  return distintos.reduce((t, c) => t + c, 0) / 100;
+}
+
 // O cliente como a SHOPEE o conhece: com nome incompleto num dos lados, a
 // planilha pode trazer o mesmo cliente escrito de dois jeitos.
 const clienteDa = (l) => normNome(l.nomeShopee ?? l.achado?.nome ?? l.p.nome);
@@ -266,10 +280,11 @@ function parearPorCliente(linhas, coletas) {
     const porNumero = new Map();
     for (const l of doGrupo) {
       const num = numeroDo(l.p);
-      if (!porNumero.has(num)) porNumero.set(num, { valor: l.p.valor ?? null, numero: num, linhas: [] });
+      if (!porNumero.has(num)) porNumero.set(num, { valor: null, numero: num, linhas: [] });
       porNumero.get(num).linhas.push(l);
     }
     const pedidos = [...porNumero.values()];
+    for (const ped of pedidos) ped.valor = valorDoPedido(ped.linhas.map((l) => l.p));
 
     // Upsell: o cliente fechou o pedido e logo depois comprou mais — DOIS
     // pedidos na Shopify, e uma compra só na Shopee, que foi junta num
