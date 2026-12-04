@@ -6,6 +6,11 @@
 export function normNome(s) {
   if (!s) return "";
   return String(s)
+    // e-mail colado no nome (Chomps, #180695: "Leonardo ... sardinhasleo@yahoo.com.br"
+    // na planilha, cortado em ".com.b" na Shopee): não é parte do nome
+    .replace(/\S*@\S*/g, " ")
+    // apóstrofo junta, não separa: "Sant'ana" é "Santana" na Shopee (#174981)
+    .replace(/['’‘`´ʼ]/g, "")
     // nome grudado na planilha: "Carlos EduardoMafraCavalcanti" — a Shopee
     // tem "Carlos Eduardo Mafra Cavalcanti". Minúscula seguida de maiúscula
     // é fronteira de palavra (antes de tirar acento e caixa).

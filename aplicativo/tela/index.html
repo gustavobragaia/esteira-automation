@@ -1792,7 +1792,7 @@ function pintaAtrasados(){
   $("nManual").textContent=manual.length;
   $("tbAtras").innerHTML=ATRASADOS.slice().sort(function(a,b){return b.d-a.d;}).map(function(x){
     return '<tr><td class="mono forte">'+x.p+'</td><td>'+x.c+'</td><td class="ter num">'+x.ct+
-      '</td><td class="ter">'+x.m+'</td><td class="dir '+(x.d>=5?"dias velho":"dias")+'">'+
+      '</td><td class="ter">'+esc(x.m)+(x.e?'<br><small>'+esc(x.e)+'</small>':'')+'</td><td class="dir '+(x.d>=5?"dias velho":"dias")+'">'+
       diasTxt(x.d)+'</td></tr>';
   }).join("");
 }
@@ -3216,7 +3216,7 @@ window.TELA = {
     ATRASADOS=(lista||[]).map(function(x){
       return { p:x.pedido, c:x.nome||"—", ct:x.conta, d:x.dias||1,
                m: x.grupo==="sozinho" ? "Shopee ainda não despachou"
-                 : (x.motivo||"").replace(/-/g," ") };
+                 : (x.motivo||"").replace(/-/g," "), e:x.erro||"" };
     });
     SOZINHO=ATRASADOS.filter(function(x){ return /despachou/.test(x.m); })
       .map(function(x){ return {p:x.p,c:x.c,ct:x.ct,h:"—",s:"aguardando a Shopee",d:x.d}; });

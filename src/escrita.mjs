@@ -57,6 +57,7 @@ export async function escreverRastreios(contas, coletas, {
   const comoLinha = (l, motivo) => ({
     pedido: l.p.pedido, conta: l.conta, nome: l.p.nome,
     valor: l.p.valor ?? null, produto: l.p.produto ?? null, unidades: l.p.unidades ?? null,
+    valorGrupo: l.p.valorGrupo ?? null,
     motivo,
   });
   const anotar = (l, codigo, extra) => {

@@ -114,6 +114,53 @@ sec("7b. pedido em várias linhas: valor repetido é o mesmo produto, valores di
     `a soma não fecha → não escreve tudo junto (${l2.map((x) => x.estado).join(", ")})`);
 }
 
+sec("7c. apóstrofo e e-mail no nome (Chomps, 04/12)");
+{
+  tudo &= ok(nomeCompativel("Otávio Ramalho de Sant’ana", "Otavio Ramalho de Santana") === "igual", "Sant’ana = Santana");
+  tudo &= ok(nomeCompativel("Lia Torres Prado liaprado@exemplo.com.br", "Lia Torres Prado liaprado@exemplo.com.b") === "igual",
+    "e-mail colado (e cortado pela Shopee) não conta como nome");
+  const [l] = rodar(207, [linha(9060, "Otávio Ramalho de Sant'ana", 71.86)], [compra("Otavio Ramalho de Santana", 71.86, "BR2600000000301")]);
+  tudo &= ok(l.estado === "ok" && l.codigo === "BR2600000000301", `casa direto (${l.estado})`);
+}
+
+sec("7d. valor mesclado entre dois pedidos: uma compra, o mesmo rastreio nos dois");
+{
+  const g = "v:Pedido #9070+Pedido #9071:45.8";
+  const mesc = (n) => ({ ...linha(n, "Celso Souza", 45.8), valorGrupo: g });
+  const l = rodar(207, [mesc(9070), mesc(9071)],
+    [compra("Celso Souza", 45.8, "BR2600000000401"), compra("Celso Souza", 31.9, "BR2600000000402")]);
+  tudo &= ok(l.every((x) => x.codigo === "BR2600000000401" && !x.motivo),
+    `os dois levam o rastreio de 45,80, mesmo com outra compra do mesmo nome (${l.map((x) => x.estado).join(", ")})`);
+  // sem a mescla, dois pedidos de 45,80 e uma compra de 45,80 é dúvida de verdade
+  const l2 = rodar(207, [linha(9072, "Celso Souza", 45.8), linha(9073, "Celso Souza", 45.8)], [compra("Celso Souza", 45.8, "BR2600000000403")]);
+  tudo &= ok(l2.every((x) => !x.codigo), `sem mescla não escreve nos dois (${l2.map((x) => x.estado).join(", ")})`);
+  const { valorDoPedido } = await import("../src/conciliar.mjs");
+  tudo &= ok(valorDoPedido([mesc(9070), mesc(9071)]) === 45.8, "o total do grupo mesclado conta uma vez");
+
+  // a planilha: a célula mesclada vira o grupo
+  const ExcelJS = (await import("exceljs")).default;
+  const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet("PEDIDOS");
+  ws.addRow(["DATA", "NÚMERO DO PEDIDO", "NOME DO CLIENTE", "VALOR PAGO", "CÓDIGO DE RASTREIO", "ONDE FOI FEITO O PEDIDO"]);
+  ws.addRow(["30/11", "Pedido #9080", "Celso Souza", 46.99, null, "shopee 32"]);
+  ws.addRow(["30/11", "Pedido #9081", "Celso Souza", null, null, "shopee 32"]);
+  ws.addRow(["30/11", "Pedido #9082", "Lia Prado", 12, null, "shopee 32"]);
+  ws.mergeCells("D2:D3");
+  const arq = join(dir, "mesclada.xlsx"); await wb.xlsx.writeFile(arq);
+  const { lerPendentes } = await import("../src/planilha.mjs");
+  const ps = (await lerPendentes(arq)).contas.flatMap((c) => c.pedidos);
+  const [a, b, c] = ["9080", "9081", "9082"].map((n) => ps.find((p) => p.pedido.endsWith(n)));
+  tudo &= ok(a.valorGrupo && a.valorGrupo === b.valorGrupo && b.valor === 46.99 && !c.valorGrupo,
+    "a planilha marca os dois pedidos da célula mesclada, e só eles");
+
+  // e o grupo atravessa o dia na carteira
+  const { guardarPendentes, pendentesAbertos } = await import("../src/armazenamento/index.mjs");
+  guardarPendentes([{ pedido: "Pedido #9080", conta: 32, nome: "Celso Souza", valor: 46.99, valorGrupo: a.valorGrupo,
+    motivo: { codigo: "ambiguo", grupo: "precisa" } }]);
+  const { juntarPendentes } = await import("../src/ciclo.mjs");
+  const volta = juntarPendentes([], pendentesAbertos()).flatMap((x) => x.pedidos).find((p) => p.pedido === "Pedido #9080");
+  tudo &= ok(volta?.valorGrupo === a.valorGrupo, "o grupo volta no dia seguinte, pela carteira");
+}
+
 sec("8. a escrita aceita o nome incompleto na Shopify, e barra outro nome");
 {
   let mutacoes = 0, nomeNaLoja = "Otavio Bezerra";

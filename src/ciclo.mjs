@@ -128,6 +128,7 @@ export function juntarPendentes(contasDaPlanilha, atrasados) {
     porConta.get(a.conta).pedidos.push({
       pedido: a.pedido, nome: a.nome, valor: a.valor,
       produto: a.produto, unidades: a.unidades, deDiasAnteriores: a.dias ?? 1,
+      ...(a.valorGrupo ? { valorGrupo: a.valorGrupo } : {}),
     });
   }
   return [...porConta.values()];

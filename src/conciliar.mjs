@@ -243,10 +243,13 @@ export function pareamentoClaro(pedidos, compras) {
 // Dois produtos de valor idêntico contam uma vez só: a soma não fecha e o
 // pedido vai para a pessoa — nunca para o rastreio errado.
 export function valorDoPedido(linhas) {
-  const valores = linhas.map((p) => p.valor);
-  if (valores.some((v) => v == null)) return null;
-  const distintos = [...new Set(valores.map((v) => Math.round(Number(v) * 100)))];
-  return distintos.reduce((t, c) => t + c, 0) / 100;
+  if (!linhas.length || linhas.some((p) => p.valor == null)) return null;
+  // Célula mesclada vale uma vez para o grupo inteiro, mesmo entre pedidos
+  // (ver planilha.mjs). Sem mescla, valor repetido no mesmo pedido também.
+  const porChave = new Map();
+  for (const p of linhas)
+    porChave.set(p.valorGrupo ?? `${numeroDo(p)}|${Math.round(Number(p.valor) * 100)}`, Math.round(Number(p.valor) * 100));
+  return [...porChave.values()].reduce((t, c) => t + c, 0) / 100;
 }
 
 // O cliente como a SHOPEE o conhece: com nome incompleto num dos lados, a
@@ -291,9 +294,18 @@ function parearPorCliente(linhas, coletas) {
     // pacote (Dorival, #173838 e #173839, Esparta 01/12/2026). Os dois
     // levam o mesmo rastreio, quando a soma dos pedidos bate com a compra.
     // Só com UMA compra: com mais de uma, não dá para saber qual foi junta.
-    if (compras.length === 1 && pedidos.length >= 2) {
-      const [compra] = compras;
-      const soma = pedidos.reduce((t, x) => t + (x.valor == null ? NaN : Number(x.valor)), 0);
+    // Pedidos com o valor numa célula mesclada só (o operador marcou que
+    // foram comprados juntos, Carlos Souza #173483/#173484): vale também com
+    // outras compras do mesmo nome na conta, se UMA só tiver aquele total.
+    const somaJunta = valorDoPedido(doGrupo.map((l) => l.p));
+    const grupos = new Set(doGrupo.map((l) => l.p.valorGrupo ?? null));
+    const mescladoJunto = pedidos.length >= 2 && grupos.size === 1 && !grupos.has(null);
+    const juntas = mescladoJunto
+      ? compras.filter((c) => somaJunta != null && Math.abs(Number(c.valor) - somaJunta) <= TOLERANCIA_SOMA)
+      : compras;
+    if (juntas.length === 1 && pedidos.length >= 2) {
+      const [compra] = juntas;
+      const soma = somaJunta ?? NaN;
       if (Number.isFinite(soma) && Math.abs(soma - Number(compra.valor)) <= TOLERANCIA_SOMA) {
         for (const l of doGrupo) {
           l.estado = "ok-total"; l.achado = compra; l.partes = undefined;

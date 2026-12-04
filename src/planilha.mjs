@@ -116,6 +116,25 @@ export async function lerPendentes(caminho, { aba, desde, dias } = {}) {
   const ignorados = [];
   let total = 0;
 
+  // Valor numa célula MESCLADA: um valor só para várias linhas. Dentro de um
+  // pedido é o produto em várias unidades (#172855); entre pedidos é o total
+  // de dois pedidos comprados juntos (#180695 e #180696, Chomps: 46,99 para
+  // os dois, uma compra na Shopee). O ExcelJS devolve o valor em todas as
+  // linhas — sem isto, cada pedido parecia valer 46,99.
+  const grupoDoValor = new Map();
+  if (col.valor) {
+    const letra = ws.getColumn(col.valor).letter;
+    for (const m of ws.model.merges ?? []) {
+      const [, l1, a, l2, b] = /^([A-Z]+)(\d+):([A-Z]+)(\d+)$/.exec(m) ?? [];
+      if (l1 !== letra || l2 !== letra) continue;
+      const linhas = [];
+      for (let i = Number(a); i <= Number(b); i++) linhas.push(i);
+      const pedidos = [...new Set(linhas.map((i) => texto(ws.getRow(i).getCell(col.pedido).value)).filter(Boolean))];
+      const id = `v:${pedidos.join("+")}:${texto(ws.getRow(Number(a)).getCell(col.valor).value)}`;
+      for (const i of linhas) grupoDoValor.set(i, id);
+    }
+  }
+
   ws.eachRow((linha, n) => {
     if (n === 1 && !semCabecalho) return;
     const ler = (campo) => (col[campo] ? texto(linha.getCell(col[campo]).value) : "");
@@ -144,6 +163,7 @@ export async function lerPendentes(caminho, { aba, desde, dias } = {}) {
       unidades: Number(ler("unidades")) || null,
       contaBruta: ler("conta"),
     };
+    if (grupoDoValor.has(n)) item.valorGrupo = grupoDoValor.get(n);
 
     if (r.status === "nao-reconhecido") {
       ignorados.push({ ...item, motivo: `rastreio ilegível: "${ler("rastreio")}"` });

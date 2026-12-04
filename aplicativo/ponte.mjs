@@ -369,6 +369,8 @@ export function construir({ aoLog = () => {}, aoEvento: enviar, porta = 3000, ab
     "pendentes:atrasados": async () => pendentesAbertos().map((p) => ({
       pedido: p.pedido, nome: p.nome, conta: p.conta, dias: p.dias ?? 1,
       motivo: p.motivo, grupo: p.grupo,
+      // o que a Shopify respondeu: "falha ao escrever" sozinho não diz o que fazer
+      erro: (() => { try { return lerDetalhe(p.detalhe)?.erro ?? null; } catch { return null; } })(),
     })),
 
     // ── arquivos que a pessoa baixa ───────────────────────────────────

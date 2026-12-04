@@ -142,6 +142,7 @@ export function guardarPendentes(pendencias, { em = new Date().toISOString() } =
       valor: p.valor ?? velho?.valor ?? null,
       produto: p.produto ?? velho?.produto ?? null,
       unidades: p.unidades ?? velho?.unidades ?? null,
+      valorGrupo: p.valorGrupo ?? velho?.valorGrupo ?? null,
       motivo: p.motivo?.codigo ?? velho?.motivo ?? null,
       grupo: p.motivo?.grupo ?? velho?.grupo ?? null,
       // Ver sqlite.mjs: o que torna o motivo acionável na tela.

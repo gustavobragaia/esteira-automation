@@ -11,6 +11,22 @@ import { DIR_COLETAS, DIR_EVENTOS } from "./caminhos.mjs";
 import { lerAjustes, SEGREDOS } from "./ajustes.mjs";
 import { lerAlertas, alertasResolvidos } from "./alertas.mjs";
 import { lerLogs } from "./log-diario.mjs";
+import { pendentesAbertos } from "./armazenamento/index.mjs";
+import { lerDetalhe } from "./armazenamento/detalhe.mjs";
+
+// A carteira, sem nome de cliente: número, conta, motivo e o erro que a
+// Shopify devolveu. "Falha ao escrever" (#174571, Chomps 04/12) não tinha
+// como ser investigada — o erro ficava só no computador do cliente.
+function resumoDaCarteira() {
+  try {
+    return pendentesAbertos().map((p) => {
+      let erro = null;
+      try { erro = lerDetalhe(p.detalhe)?.erro ?? null; } catch { /* detalhe velho */ }
+      return `${p.pedido} · conta ${p.conta ?? "?"} · ${p.motivo ?? "?"} · ${p.dias ?? 1} dia(s)` +
+        (p.valorGrupo ? " · valor mesclado" : "") + (erro ? ` · erro: ${String(erro).slice(0, 300)}` : "");
+    });
+  } catch (e) { return [`(não deu para ler a carteira: ${e.message})`]; }
+}
 
 const semConsulta = (url) => String(url ?? "").replace(/\?.*$/, "");
 
@@ -54,6 +70,7 @@ export function montarDiagnostico({ versao = "?", agora = new Date() } = {}) {
     "", "== ALERTAS ATIVOS", ...(lerAlertas().map(alerta)), "",
     "== ALERTAS RESOLVIDOS (7 dias)", ...(alertasResolvidos().map(alerta)), "",
     "== COLETAS (resumo, sem os pedidos)", ...resumoDasColetas(), "",
+    "== CARTEIRA (pedidos em aberto, sem nomes)", ...resumoDaCarteira(), "",
     "== AVISOS DA EXTENSÃO (últimos)", ...eventosRecentes(), "",
     "== LOG (últimos 3 dias)", lerLogs(3),
   ].join("\n");

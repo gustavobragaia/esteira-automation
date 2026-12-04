@@ -209,14 +209,15 @@ const hojeISO = () => diaLocal();
 export function guardarPendentes(pendencias, { em = new Date().toISOString() } = {}) {
   if (!pendencias?.length) return 0;
   const sql = db().prepare(`
-    INSERT INTO pendentes (pedido_shopify, conta, nome, valor, produto, unidades,
+    INSERT INTO pendentes (pedido_shopify, conta, nome, valor, valor_grupo, produto, unidades,
                            motivo, grupo, detalhe, visto_em, ultima_em, dias, adiado_ate)
-    VALUES (@pedido, @conta, @nome, @valor, @produto, @unidades,
+    VALUES (@pedido, @conta, @nome, @valor, @valor_grupo, @produto, @unidades,
             @motivo, @grupo, @detalhe, @em, @em, 1, @adiado_ate)
     ON CONFLICT (pedido_shopify) DO UPDATE SET
       conta      = COALESCE(excluded.conta, conta),
       nome       = COALESCE(excluded.nome, nome),
       valor      = COALESCE(excluded.valor, valor),
+      valor_grupo = COALESCE(excluded.valor_grupo, valor_grupo),
       produto    = COALESCE(excluded.produto, produto),
       unidades   = COALESCE(excluded.unidades, unidades),
       motivo     = excluded.motivo,
@@ -233,7 +234,8 @@ export function guardarPendentes(pendencias, { em = new Date().toISOString() } =
     for (const p of lista) {
       if (!p.pedido) continue;
       sql.run({ pedido: p.pedido, conta: p.conta ?? null, nome: p.nome ?? null,
-                valor: p.valor ?? null, produto: p.produto ?? null, unidades: p.unidades ?? null,
+                valor: p.valor ?? null, valor_grupo: p.valorGrupo ?? null,
+                produto: p.produto ?? null, unidades: p.unidades ?? null,
                 motivo: p.motivo?.codigo ?? null, grupo: p.motivo?.grupo ?? null,
                 detalhe: detalheDoMotivo(p.motivo), em, adiado_ate: p.adiadoAte ?? null });
     }
@@ -248,6 +250,7 @@ export function pendentesAbertos({ hoje = hojeISO() } = {}) {
     WHERE baixado_em IS NULL AND (adiado_ate IS NULL OR adiado_ate <= @hoje)
     ORDER BY dias DESC`).all({ hoje }).map((r) => ({
       pedido: r.pedido_shopify, conta: r.conta, nome: r.nome, valor: r.valor,
+      valorGrupo: r.valor_grupo ?? null,
       produto: r.produto, unidades: r.unidades, motivo: r.motivo, grupo: r.grupo,
       detalhe: r.detalhe,
       vistoEm: r.visto_em, ultimaEm: r.ultima_em, dias: r.dias,

@@ -1150,3 +1150,23 @@ Três relatos do Matheus (Chomps), 16 a 25/11.
   nome exato (#179116, #179126) voltaram para a conferência: o mesmo cliente
   tem um 2º pedido de mesmo valor com o nome escrito de outro jeito, e só
   uma compra na Shopee. Qual dos dois foi comprado é decisão da pessoa.
+
+## 04/12/2026 — apóstrofo, e-mail no nome e valor mesclado entre pedidos (Chomps)
+
+- **Apóstrofo junta** no `normNome`: "Sant’ana" (planilha) é "Santana" (Shopee),
+  #174981 caía em "não achado na conta".
+- **E-mail no campo do nome** é descartado dos dois lados: a equipe colou o
+  e-mail no nome (#180695/#180696) e a Shopee cortou em ".com.b".
+- **Valor em célula mesclada** vira `valorGrupo` na leitura da planilha. Entre
+  pedidos (Carlos Souza #173483/#173484: 45,80 para os dois, uma compra de 2
+  unidades), o total conta uma vez: a regra do upsell fecha. Com a mescla,
+  vale mesmo havendo outra compra do mesmo nome na conta, se só uma tiver
+  aquele total. SEM mescla, dois pedidos de mesmo valor e uma compra
+  continuam dúvida — pode ser pedido repetido com só um comprado.
+  O grupo atravessa o dia na carteira (JSON; SQLite pela migração 006).
+  Pedidos que já estavam na carteira antes disto não têm o grupo: só voltam a
+  casar se vierem de novo numa planilha.
+- **"Falha ao escrever"** agora mostra o erro da Shopify na lista de
+  atrasados, e o diagnóstico ganhou a seção CARTEIRA (número, conta, motivo e
+  erro, sem nome). O #174571 não pôde ser investigado: o erro só existia no
+  computador do cliente.
