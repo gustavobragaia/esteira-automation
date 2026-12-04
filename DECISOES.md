@@ -1151,7 +1151,7 @@ Três relatos do Matheus (Chomps), 16 a 25/11.
   tem um 2º pedido de mesmo valor com o nome escrito de outro jeito, e só
   uma compra na Shopee. Qual dos dois foi comprado é decisão da pessoa.
 
-## 04/12/2026 — apóstrofo, e-mail no nome e valor mesclado entre pedidos (Chomps)
+## 04/12/2026 — apóstrofo, e-mail no nome e valor mesclado entre pedidos (Chomps) · v0.1.24
 
 - **Apóstrofo junta** no `normNome`: "Sant’ana" (planilha) é "Santana" (Shopee),
   #174981 caía em "não achado na conta".
