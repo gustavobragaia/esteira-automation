@@ -146,7 +146,11 @@ export function guardarPendentes(pendencias, { em = new Date().toISOString() } =
       motivo: p.motivo?.codigo ?? velho?.motivo ?? null,
       grupo: p.motivo?.grupo ?? velho?.grupo ?? null,
       // Ver sqlite.mjs: o que torna o motivo acionável na tela.
-      detalhe: detalheDoMotivo(p.motivo) ?? velho?.detalhe ?? null,
+      // Motivo novo traz detalhe novo, como no SQLite. Herdar o antigo deixava
+      // a sugestão "aparece na conta 485" num pedido que já ESTÁ na 485
+      // (Chomps, #175142, 07/12/2026): a pessoa clicou em "Usar essa conta",
+      // a rodada seguinte não achou lá, e a sugestão velha ficou.
+      detalhe: p.motivo ? detalheDoMotivo(p.motivo) : velho?.detalhe ?? null,
       vistoEm: velho?.vistoEm ?? em,
       ultimaEm: em,
       // conta DIAS distintos, não rodadas: rodar três vezes num dia não

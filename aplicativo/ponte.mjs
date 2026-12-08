@@ -190,8 +190,11 @@ export function construir({ aoLog = () => {}, aoEvento: enviar, porta = 3000, ab
       },
       // O detalhe guardado vale mais que o recalculado: ele é o que a
       // rodada viu no momento de decidir, inclusive o lado da Shopify.
+      // Nunca sugerir a conta em que o pedido já está: depois de "Usar essa
+      // conta", a sugestão guardada passa a apontar para ela mesma.
       sugestoes: (det.sugestoes ?? (doMotivo?.sugestoes ?? []).map((x) => ({
-        conta: x.conta, codigos: x.pedido?.codigos ?? [] }))),
+        conta: x.conta, codigos: x.pedido?.codigos ?? [] })))
+        .filter((s) => Number(s.conta) !== Number(p.conta)),
       candidatos: det.candidatos ?? doMotivo?.candidatos ?? [],
       lados: (det.shopee != null || det.shopify != null)
         ? { shopee: { nome: det.shopee }, shopify: { nome: det.shopify } }

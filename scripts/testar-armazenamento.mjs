@@ -180,6 +180,19 @@ async function exercitar(nomeImpl, mod) {
   checar(!!corrigido, "corrigir a conta NÃO tira da carteira — o pedido ainda precisa ser achado");
   checar(corrigido.conta === 161, "e ele passa a procurar na conta certa");
 
+  // Chomps, #175142 (07/12/2026): a sugestão "aparece na conta X" ficava
+  // guardada depois de a pessoa trocar para X e a rodada não achar lá.
+  mod.guardarPendentes([{ pedido: "#200004", conta: 12, nome: "D", valor: 4,
+    motivo: { codigo: "nao-achado-na-conta", grupo: "precisa",
+              sugestoes: [{ conta: 162, pedido: { codigos: ["BR000FICTICIO1"] } }] } }], { em: d2 });
+  mod.encerrarPendente("#200004", { desfecho: "conta", conta: 162 });
+  mod.guardarPendentes([{ pedido: "#200004", conta: 162,
+    motivo: { codigo: "nao-achado-na-conta", grupo: "precisa" } }], { em: d2 });
+  const semVelha = mod.pendentesAbertos({ hoje: "2026-10-25" }).find((p) => p.pedido === "#200004");
+  checar(!JSON.stringify(semVelha.detalhe ?? "").includes("162"),
+         "motivo novo sem sugestão apaga a sugestão velha (não sugere a própria conta)");
+  checar(semVelha.contaCorrigida === true, "e a correção à mão continua marcada");
+
   checar(mod.encerrarPendente("#999999", { desfecho: "encerrado" }) === false,
          "encerrar pedido inexistente não inventa um");
 
