@@ -1180,5 +1180,11 @@ Três relatos do Matheus (Chomps), 16 a 25/11.
   motivo novo traz detalhe novo, como já fazia o SQLite, e a tela filtra
   sugestão igual à conta atual.
 - O diagnóstico mostra "conta corrigida à mão" e "sugere conta X" na
-  CARTEIRA. Por que a compra não apareceu na leitura da 485 continua em
-  aberto: depende da pasta de coletas do cliente.
+  CARTEIRA.
+- Com as coletas do cliente (08/12): a planilha apontava 484 e 277, as
+  compras estão na 485 e na 227 (coletas de 24/11, valores 34,99 e 20,99
+  batendo). Simulando a carteira com a conta corrigida, os dois saem "ok" com
+  o rastreio. Ou seja, nenhuma rodada tinha passado desde o clique em "Usar
+  essa conta": a tela mostrava a conta nova com o motivo e a sugestão
+  anteriores. A próxima rodada resolve sozinha; o filtro da tela evita a
+  confusão até lá.
