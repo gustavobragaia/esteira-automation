@@ -1170,3 +1170,15 @@ Três relatos do Matheus (Chomps), 16 a 25/11.
   atrasados, e o diagnóstico ganhou a seção CARTEIRA (número, conta, motivo e
   erro, sem nome). O #174571 não pôde ser investigado: o erro só existia no
   computador do cliente.
+
+## 08/12/2026 — sugestão de conta que apontava para a própria conta (Chomps) · v0.1.25
+
+- **#175142 e #175627** mostravam "não achado na conta 485" com a sugestão
+  "esse cliente aparece na conta 485". O operador tinha clicado em "Usar essa
+  conta"; a rodada seguinte não achou a compra na 485, e a carteira JSON
+  herdou o detalhe antigo (`detalheDoMotivo(...) ?? velho.detalhe`). Agora
+  motivo novo traz detalhe novo, como já fazia o SQLite, e a tela filtra
+  sugestão igual à conta atual.
+- O diagnóstico mostra "conta corrigida à mão" e "sugere conta X" na
+  CARTEIRA. Por que a compra não apareceu na leitura da 485 continua em
+  aberto: depende da pasta de coletas do cliente.
