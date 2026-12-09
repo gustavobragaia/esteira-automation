@@ -1188,3 +1188,20 @@ Três relatos do Matheus (Chomps), 16 a 25/11.
   essa conta": a tela mostrava a conta nova com o motivo e a sugestão
   anteriores. A próxima rodada resolve sozinha; o filtro da tela evita a
   confusão até lá.
+
+## 09/12/2026 — compra cancelada na Shopee (Chomps e Esparta) · v0.1.26
+
+- O Matheus perguntou se os pedidos de 12 a 14 dias em "aguardando a
+  Shopee" ficavam lá para sempre, e sugeriu limpar a cada 7 dias. Os 8 que
+  deu para conferir estavam **cancelados e reembolsados** na Shopee
+  (`label_order_cancelled`). O robô só olhava se havia código.
+- Limpeza por idade foi descartada: esconderia justamente o pedido em que a
+  compra caiu e o cliente ficou sem produto.
+- `extrairPedido` marca `cancelado`. A conciliação ignora compras canceladas
+  (não casam, não empatam, não viram sugestão de conta, não entram em
+  reenvio) e, quando o pedido não acha nada e há uma cancelada do mesmo
+  cliente, o motivo é "cancelado na Shopee" (grupo precisa). Recompra é
+  achada sozinha na rodada seguinte.
+- Nas coletas da Chomps: 614 compras canceladas em 33.601, 332 delas COM
+  código. Antes, uma cancelada com código podia ser escrita na loja.
+- É o item 4 da call da Esparta (alerta de cancelado).

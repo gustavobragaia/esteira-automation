@@ -374,7 +374,7 @@ function emDuvida(doGrupo, compras) {
 // (nome que não confere, pedido que não existe na loja, recusa ao escrever)
 // continua: a conciliação não enxerga a Shopify e não pode dar isso por
 // resolvido.
-const MOTIVOS_DA_CONCILIACAO = new Set(["ambiguo", "nome-parecido", "nao-achado-na-conta", "sem-rastreio-ainda", "conta-nao-lida"]);
+const MOTIVOS_DA_CONCILIACAO = new Set(["ambiguo", "nome-parecido", "nao-achado-na-conta", "sem-rastreio-ainda", "conta-nao-lida", "cancelado-na-shopee"]);
 
 export function separarJaResolvidos(pendentes, linhas) {
   const agora = new Map();
@@ -432,6 +432,12 @@ export const MOTIVOS = {
     grupo: "sozinho",
     texto: "O pedido está na conta, mas a Shopee ainda não despachou.",
     acao: "Nada a fazer. Volta sozinho na próxima rodada.",
+  },
+  "cancelado-na-shopee": {
+    rotulo: "cancelado na Shopee",
+    grupo: "precisa",
+    texto: "A compra deste cliente na Shopee foi cancelada e não vai ter rastreio.",
+    acao: "Refaça a compra na Shopee (o robô acha a nova na próxima rodada) ou use \"Não vai ter rastreio\" se o pedido não vai ser enviado.",
   },
   "nao-achado-na-conta": {
     rotulo: "não achado na conta",
@@ -543,6 +549,7 @@ export function motivoDe(codigo, extra = {}) {
 const MOTIVO_DO_ESTADO = {
   "sem-codigo": "sem-rastreio-ainda",
   "nao-achado": "nao-achado-na-conta",
+  cancelado: "cancelado-na-shopee",
   ambiguo: "ambiguo",
   parecido: "nome-parecido",
 };
@@ -571,8 +578,17 @@ export const resolvido = (estado) => RESOLVIDO.has(estado);
  * @param contas saída de lerPendentes().contas
  * @returns { linhas, resumo }
  */
-export function conciliar(contas, coletas) {
+export function conciliar(contas, todasColetas) {
   const porConta = new Map(contas.map((c) => [c.conta, c.pedidos]));
+  // Compra cancelada na Shopee não casa com nada: não tem rastreio, e se o
+  // cliente comprou de novo, é a compra nova que vale. Ela só serve para
+  // explicar por que o pedido não acha nada ("cancelado na Shopee"), em vez
+  // de ficar em "aguardando a Shopee" para sempre.
+  const coletas = new Map([...todasColetas].map(([conta, cs]) => {
+    const ativos = cs.filter((c) => !c.cancelado);
+    if (cs.falhou) { ativos.falhou = true; ativos.pagina = cs.pagina; }
+    return [conta, ativos];
+  }));
   const linhas = [];
 
   // Conta da planilha que não foi lida: cada pedido dela vira pendência com
@@ -589,12 +605,18 @@ export function conciliar(contas, coletas) {
   for (const [conta, colhidos] of [...coletas].sort((a, b) => a[0] - b[0])) {
     if (colhidos.falhou) continue;   // já virou "conta não foi lida" acima
     for (const p of porConta.get(conta) ?? []) {
-      const r = conciliarPedido(p, colhidos);
+      let r = conciliarPedido(p, colhidos);
+      if (r.estado === "nao-achado") {
+        const cancelados = (todasColetas.get(conta) ?? []).filter((c) => c.cancelado &&
+          ["igual", "parcial"].includes(nomeCompativel(c.nome, p.nome)));
+        if (cancelados.length)
+          r = { estado: "cancelado", achado: cancelados[0], codigo: "", candidatos: cancelados.length };
+      }
       const codigo = MOTIVO_DO_ESTADO[r.estado];
       const linha = { conta, p, ...r };
       if (codigo) {
         // onde mais esse cliente aparece, para o caso de conta errada
-        const onde = codigo === "nao-achado-na-conta"
+        const onde = codigo === "nao-achado-na-conta" || codigo === "cancelado-na-shopee"
           ? sugerirContas(p.nome, coletas, conta) : [];
         const extra = {};
         if (onde.length) extra.sugestoes = onde;

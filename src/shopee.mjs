@@ -56,6 +56,10 @@ export function extrairPedido(detalhe, { orderId } = {}) {
     // "despachado" = já existe pelo menos um código
     despachado: codigos.length > 0,
     statusBruto: txt(d.status?.status_label?.text),
+    // "label_order_cancelled": cancelada e reembolsada. Nunca vai ter
+    // rastreio, e ficava em "aguardando a Shopee" para sempre (Chomps,
+    // #173083 e outros, 08/12/2026).
+    cancelado: /cancel/i.test(txt(d.status?.status_label?.text) ?? ""),
     // quando a compra foi feita (segundos). Desempata pedidos iguais do
     // mesmo cliente: o 1º pedido da Shopify fica com a 1ª compra.
     criadoEm: Number(d.pc_processing_info?.create_time) || null,

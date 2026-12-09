@@ -1981,7 +1981,7 @@ function dinheiro(v){ return v==null?"—":"R$ "+Number(v).toFixed(2).replace(".
 // Cada pedaço só aparece quando há dado para ele: sugestão de outra conta,
 // os dois candidatos do empate, os dois lados quando o nome diverge.
 function itemDaConferencia(x){
-  var m=x.motivo||{}, grave=/nao-achado|nao-existe|nome-nao-confere/.test(m.codigo||"");
+  var m=x.motivo||{}, grave=/nao-achado|nao-existe|nome-nao-confere|cancelado/.test(m.codigo||"");
   var el=document.createElement("div");
   el.className="item"; el.setAttribute("data-rev","");
   el.dataset.pedido=x.pedido; el.dataset.motivo=m.codigo||"";
