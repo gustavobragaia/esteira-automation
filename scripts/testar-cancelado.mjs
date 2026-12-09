@@ -12,6 +12,9 @@ import { join } from "node:path";
 const dir = mkdtempSync(join(tmpdir(), "esteira-cancelado-"));
 process.env.TRABALHO_DIR = dir; process.env.ESTADO_DIR = join(dir, "estado");
 process.env.REGISTRO_ESCRITAS = join(dir, "escritas.json");
+// Recurso pago, desligado por padrão: o teste liga, e no fim confere que
+// desligado é o comportamento antigo.
+process.env.ALERTA_CANCELADOS = "1";
 
 const ok = (c, m) => console.log(c ? `  \x1b[32m✓\x1b[0m ${m}` : `  \x1b[31m✗ ${m}\x1b[0m`) || c;
 const sec = (t) => console.log(`\n\x1b[1m${t}\x1b[0m`);
@@ -75,6 +78,12 @@ tudo &= ok(l.estado === "nao-achado" && !l.motivo.sugestoes, "compra cancelada e
 sec("outro cliente cancelado não confunde");
 [l] = rodar([linha("Ana Fictícia Prado", 49.99)], [compra("Bruno Fictício Lima", 49.99, null, true)]);
 tudo &= ok(l.estado === "nao-achado", "continua \"não achado na conta\"");
+
+sec("desligado (padrão): comportamento anterior à 0.1.26");
+delete process.env.ALERTA_CANCELADOS;
+[l] = rodar([linha("Ana Fictícia Prado", 49.99)], [compra("Ana Fictícia Prado", 49.99, null, true)]);
+tudo &= ok(l.estado === "sem-codigo" && l.motivo?.codigo === "sem-rastreio-ainda",
+  `cancelada fica em "ainda sem rastreio", como antes (veio ${l.estado})`);
 
 console.log(tudo ? "\n\x1b[32m\x1b[1m  cancelado na Shopee: ok\x1b[0m" : "\n\x1b[31m\x1b[1m  cancelado na Shopee: FALHOU\x1b[0m");
 process.exit(tudo ? 0 : 1);

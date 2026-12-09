@@ -1205,3 +1205,14 @@ Três relatos do Matheus (Chomps), 16 a 25/11.
 - Nas coletas da Chomps: 614 compras canceladas em 33.601, 332 delas COM
   código. Antes, uma cancelada com código podia ser escrita na loja.
 - É o item 4 da call da Esparta (alerta de cancelado).
+
+## 09/12/2026 — alerta de cancelados desligado até ser contratado · v0.1.27
+
+- O reconhecimento de cancelado é o item 4 orçado (R$ 1.000) e não podia
+  sair de graça. Fica atrás de `ALERTA_CANCELADOS=1`; desligado, o
+  comportamento é exatamente o anterior à 0.1.26 (cancelada casa como
+  qualquer compra, sem código vira "ainda sem rastreio"). O teste cobre os
+  dois modos.
+- Falta para a entrega completa: separar quem cancelou
+  (`list_view_text`: `cancelled_by_system` / `_by_seller` alertam,
+  `_by_buyer` é ignorado), e expor a chave como ajuste por cliente.

@@ -570,6 +570,8 @@ export function sugerirContas(nome, coletas, exceto) {
   return achados;
 }
 
+export const alertaCancelados = () => process.env.ALERTA_CANCELADOS === "1";
+
 const RESOLVIDO = new Set(["ok", "ok-valor", "ok-partes", "ok-total"]);
 export const resolvido = (estado) => RESOLVIDO.has(estado);
 
@@ -584,7 +586,12 @@ export function conciliar(contas, todasColetas) {
   // cliente comprou de novo, é a compra nova que vale. Ela só serve para
   // explicar por que o pedido não acha nada ("cancelado na Shopee"), em vez
   // de ficar em "aguardando a Shopee" para sempre.
-  const coletas = new Map([...todasColetas].map(([conta, cs]) => {
+  //
+  // Desligado por padrão: é o item pago "alerta de cancelados" (call da
+  // Esparta). Liga com ALERTA_CANCELADOS=1. Desligado, é o comportamento
+  // anterior à 0.1.26, inclusive a cancelada casando como qualquer compra.
+  const comCancelados = alertaCancelados();
+  const coletas = !comCancelados ? todasColetas : new Map([...todasColetas].map(([conta, cs]) => {
     const ativos = cs.filter((c) => !c.cancelado);
     if (cs.falhou) { ativos.falhou = true; ativos.pagina = cs.pagina; }
     return [conta, ativos];
@@ -606,7 +613,7 @@ export function conciliar(contas, todasColetas) {
     if (colhidos.falhou) continue;   // já virou "conta não foi lida" acima
     for (const p of porConta.get(conta) ?? []) {
       let r = conciliarPedido(p, colhidos);
-      if (r.estado === "nao-achado") {
+      if (comCancelados && r.estado === "nao-achado") {
         const cancelados = (todasColetas.get(conta) ?? []).filter((c) => c.cancelado &&
           ["igual", "parcial"].includes(nomeCompativel(c.nome, p.nome)));
         if (cancelados.length)

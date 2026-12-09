@@ -52,7 +52,7 @@ export function apurarReenvios({ pendentes = [], semConta = [], coletas = new Ma
     const colhidos = coletas.get(Number(p.conta));
     if (!colhidos || colhidos.falhou) return { ...base, estado: "conta-nao-lida" };
 
-    let iguais = colhidos.filter((c) => !c.cancelado && normNome(c.nome) === normNome(p.nome));
+    let iguais = colhidos.filter((c) => !(c.cancelado && process.env.ALERTA_CANCELADOS === "1") && normNome(c.nome) === normNome(p.nome));
     // O rastreio do envio original nunca volta como se fosse o novo: compra
     // cujo código já foi escrito na Shopify (neste pedido ou em outro) é de
     // outra entrega.
